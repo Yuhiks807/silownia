@@ -3,6 +3,7 @@ export type Route =
   | { name: 'history' }
   | { name: 'records' }
   | { name: 'plans' }
+  | { name: 'pair' }
   | { name: 'plan'; id: string }
   | { name: 'picker'; dayId: string }
   | { name: 'newExercise'; dayId: string }

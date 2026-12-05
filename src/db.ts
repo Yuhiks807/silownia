@@ -72,6 +72,17 @@ export interface Run extends Row {
   planDayId: string | null
 }
 
+// Kopia danych partnera (tylko do odczytu), pobrana z Supabase.
+export interface PartnerRow {
+  key: string // tbl:id
+  tbl: string
+  id: string
+  ownerId: string
+  data: Record<string, unknown>
+  updatedAt: number
+  deletedAt: number | null
+}
+
 export const db = new Dexie('silownia') as Dexie & {
   exercises: EntityTable<Exercise, 'id'>
   plans: EntityTable<Plan, 'id'>
@@ -81,6 +92,7 @@ export const db = new Dexie('silownia') as Dexie & {
   workoutSets: EntityTable<WorkoutSet, 'id'>
   planRuns: EntityTable<PlanRun, 'id'>
   runs: EntityTable<Run, 'id'>
+  partner: EntityTable<PartnerRow, 'key'>
 }
 
 db.version(1).stores({
@@ -95,6 +107,10 @@ db.version(1).stores({
 db.version(2).stores({
   planRuns: 'id, planDayId',
   runs: 'id, date, planDayId',
+})
+
+db.version(3).stores({
+  partner: 'key, tbl, ownerId',
 })
 
 // Do etapu 5 (para i logowanie) wszystko należy do lokalnego profilu.

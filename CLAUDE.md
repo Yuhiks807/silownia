@@ -26,10 +26,13 @@ Pełny plan: architektura, model danych i etapy są w dokumencie „Siłownia: a
 
 ## Zasady danych i synchronizacji
 
-- Każdy wiersz: `id` (UUID nadawany w telefonie), `owner_id`, `updated_at`, `deleted_at` (miękkie usuwanie).
-- Interfejs czyta i zapisuje tylko Dexie. Zmiany trafiają do kolejki wysyłki, która wysyła je do Supabase, gdy jest internet.
-- Konflikty: wygrywa nowszy `updated_at`.
-- RLS: odczyt danych całej pary, zapis tylko własnych wierszy.
+- Każdy wiersz w Dexie: `id` (UUID nadawany w telefonie, wbudowane ćwiczenia mają stałe `ex-<klucz>`), `ownerId`, `updatedAt`, `deletedAt` (miękkie usuwanie). `updatedAt` ustawiają same hooki Dexie w `src/sync.ts`.
+- Interfejs czyta i zapisuje tylko Dexie. `src/sync.ts` wysyła wiersze z `updatedAt` > ostatniej wysyłki do Supabase i pobiera dane partnera do tabeli `partner` (tylko do odczytu).
+- W Supabase jest jedna tabela `records` (owner_id, tbl, id, data jsonb, updated_at, deleted_at, synced_at) zamiast kopii każdej tabeli. Dzięki temu zmiana modelu w telefonie nie wymaga zmian w bazie.
+- Schemat bazy: `supabase/schema.sql` (do wklejenia w SQL Editor, można uruchamiać wielokrotnie). Logowanie: anonimowe konto Supabase + para łączona 6-znakowym kodem + kod odzyskiwania (`restore_account`).
+- Konflikty: wygrywa ostatni zapis (każde edytuje tylko swoje dane).
+- RLS: odczyt danych całej pary, zapis tylko własnych wierszy. Klucz w `src/config.ts` to klucz publishable (jawny). Nigdy nie używaj klucza secret/service_role w aplikacji.
+- Zasada nadrzędna: projekt ma być w 100% darmowy (darmowe plany, bez płatnych API).
 - Ciężar w kg (liczba z krokiem 0,25), dystans w metrach, czas w sekundach. Tempo, rekordy (Epley: ciężar × (1 + powt./30)) i objętość są liczone, nie przechowywane.
 - Objętość: serie na partię mięśniową tygodniowo; mięsień główny = 1, pomocniczy = 0,5.
 

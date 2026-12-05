@@ -9,11 +9,13 @@ import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App'
 import { seed } from './seed'
+import { startSync } from './sync'
 
 registerSW({ immediate: true })
 void navigator.storage?.persist?.()
 
 seed().then(() => {
+  startSync()
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App />

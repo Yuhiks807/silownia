@@ -241,7 +241,7 @@ input { font: inherit; }
 
 /* --- Zakładki --- */
 .tabbar {
-  display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); flex: none;
+  display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line); flex: none;
   padding-bottom: env(safe-area-inset-bottom); background: var(--bg);
 }
 .tabbar button {
@@ -325,6 +325,31 @@ input { font: inherit; }
 .run-recs > div:last-child { border-right: 0; }
 .run-recs .stat { font-size: 36px; }
 .run-recs .label { font-size: 10.5px; letter-spacing: .03em; }
+
+/* --- Para --- */
+.intro { color: var(--muted); font-size: 14px; line-height: 1.6; }
+.field .primary, .field .secondary { width: 100%; }
+.link { min-height: 48px; text-align: left; text-decoration: underline; text-underline-offset: 4px; }
+.code-input {
+  width: 100%; min-height: 72px; background: var(--surface); border: 1px solid var(--line); border-radius: 2px; outline: 0;
+  color: var(--text); text-align: center; letter-spacing: .12em;
+  font-family: var(--num); font-weight: 700; font-size: 40px; -webkit-user-select: text; user-select: text;
+}
+.code-input:focus { border-color: var(--accent); }
+.code-input::placeholder { color: var(--line); }
+.err { color: var(--accent); text-transform: none; letter-spacing: 0; }
+.pair-people { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); }
+.pair-people > div { display: grid; gap: 6px; padding: 20px var(--pad); }
+.pair-people > div + div { border-left: 1px solid var(--line); }
+.pair-name { font-family: var(--num); font-weight: 700; font-size: 36px; line-height: 1; text-transform: uppercase; }
+.pair-sec { display: grid; gap: 10px; justify-items: start; padding: 20px var(--pad); border-bottom: 1px solid var(--line); }
+.pair-sec > ul { width: 100%; }
+.pair-code { font-family: var(--num); font-weight: 700; font-size: 72px; line-height: 1; letter-spacing: .08em; color: var(--accent); -webkit-user-select: text; user-select: text; }
+.pair-code.small { font-size: 36px; letter-spacing: .04em; }
+.sync-line { font-family: var(--num); font-size: 24px; font-weight: 600; }
+.chip.with-icon { display: flex; gap: 8px; align-items: center; }
+.pair-item { display: grid; grid-template-columns: 56px 1fr auto auto; gap: 10px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--line); }
+.pair-item-name { font-family: var(--num); font-weight: 600; font-size: 22px; }
 
 @media (max-height: 700px) {
   .ex-title { min-width: 0; }
