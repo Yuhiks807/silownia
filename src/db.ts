@@ -1,0 +1,88 @@
+import Dexie, { type EntityTable } from 'dexie'
+
+// Każdy wiersz ma pola potrzebne później do synchronizacji z Supabase.
+interface Row {
+  id: string
+  ownerId: string
+  updatedAt: number
+  deletedAt: number | null
+}
+
+export type Muscle =
+  | 'klatka' | 'plecy' | 'barki' | 'biceps' | 'triceps' | 'przedramiona'
+  | 'czworoglowe' | 'dwuglowe' | 'posladki' | 'lydki' | 'brzuch'
+
+export interface Exercise extends Row {
+  name: string
+  primaryMuscle: Muscle
+  secondaryMuscles: Muscle[]
+  weightStep: number // kg
+}
+
+export interface Plan extends Row {
+  name: string
+  kind: 'silownia' | 'bieg'
+  active: boolean
+}
+
+export interface PlanDay extends Row {
+  planId: string
+  name: string
+  order: number
+}
+
+export interface PlanExercise extends Row {
+  planDayId: string
+  exerciseId: string
+  order: number
+  sets: number
+  repsMin: number
+  repsMax: number
+  restSec: number
+}
+
+export interface Workout extends Row {
+  planDayId: string | null
+  startedAt: number
+  finishedAt: number | null
+  note: string
+}
+
+export interface WorkoutSet extends Row {
+  workoutId: string
+  exerciseId: string
+  setIndex: number // 1, 2, 3...
+  weightKg: number
+  reps: number
+  doneAt: number
+}
+
+export const db = new Dexie('silownia') as Dexie & {
+  exercises: EntityTable<Exercise, 'id'>
+  plans: EntityTable<Plan, 'id'>
+  planDays: EntityTable<PlanDay, 'id'>
+  planExercises: EntityTable<PlanExercise, 'id'>
+  workouts: EntityTable<Workout, 'id'>
+  workoutSets: EntityTable<WorkoutSet, 'id'>
+}
+
+db.version(1).stores({
+  exercises: 'id, name',
+  plans: 'id',
+  planDays: 'id, planId',
+  planExercises: 'id, planDayId',
+  workouts: 'id, startedAt, finishedAt, planDayId',
+  workoutSets: 'id, workoutId, exerciseId, doneAt',
+})
+
+// Do etapu 5 (para i logowanie) wszystko należy do lokalnego profilu.
+export const LOCAL_OWNER = 'local'
+
+export const uid = () => crypto.randomUUID()
+
+export const base = () => ({
+  id: uid(),
+  ownerId: LOCAL_OWNER,
+  updatedAt: Date.now(),
+  deletedAt: null,
+})
