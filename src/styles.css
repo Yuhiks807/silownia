@@ -375,3 +375,33 @@ input { font: inherit; }
   .rest { min-height: 60px; }
   .rest-time { font-size: 40px; }
 }
+
+/* Etap 6: postępy, wykresy, porównanie */
+.rec-head { display: flex; justify-content: space-between; }
+.rec-side { display: grid; justify-items: end; gap: 4px; }
+.chart { display: grid; gap: 8px; padding-top: 4px; }
+.chart-read { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.chart-val { font-family: var(--num); font-weight: 700; font-size: 56px; line-height: 1; font-variant-numeric: tabular-nums; }
+.chart-val small { font-size: 18px; color: var(--muted); margin-left: 2px; }
+.chart-plot { width: 100%; min-height: 180px; border-bottom: 1px solid var(--line); touch-action: pan-y; }
+.chart-plot .u-over { cursor: default; }
+.vol { border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.vol-head { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; padding: 4px 4px 4px; }
+.vol-head .icon-btn { min-width: 56px; min-height: 56px; border: 0; }
+.vol-title { display: grid; gap: 2px; justify-items: center; }
+.vol-list li { display: grid; grid-template-columns: 112px 1fr 36px; gap: 12px; align-items: center; padding: 2px var(--pad); min-height: 28px; }
+.vol-name { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vol-bar { height: 8px; background: var(--surface); border-radius: 0 2px 2px 0; overflow: hidden; }
+.vol-bar i { display: block; height: 100%; background: var(--text); border-radius: 0 2px 2px 0; }
+.vol-n { font-family: var(--num); font-weight: 700; font-size: 22px; text-align: right; font-variant-numeric: tabular-nums; line-height: 1; }
+.vol-empty, .vol-foot { padding: 4px var(--pad); }
+.cmp-sum { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+.cmp-sum > div { display: grid; gap: 4px; }
+.cmp-sum > div + div { border-left: 1px solid var(--line); padding-left: 16px; }
+.cmp-list { width: 100%; }
+.cmp-row { display: grid; grid-template-columns: 1fr 72px 72px; gap: 8px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line); }
+.cmp-cols { border-top: 0; padding-bottom: 0; }
+.cmp-cols .label { text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-name { font-family: var(--num); font-weight: 600; font-size: 20px; line-height: 1.1; }
+.cmp-n { font-family: var(--num); font-weight: 700; font-size: 22px; text-align: right; font-variant-numeric: tabular-nums; }
+.chart-plot .u-cursor-x { border-right: 1px dashed var(--muted) !important; }

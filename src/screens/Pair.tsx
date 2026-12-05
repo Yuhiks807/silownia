@@ -5,6 +5,7 @@ import TabBar from '../components/TabBar'
 import { db } from '../db'
 import { fmtKm, fmtPace } from '../lib/format'
 import type { Nav } from '../lib/nav'
+import { average, compare, fmtPct, loadMine, loadPartner } from '../lib/stats'
 import { getPair, getProfile, joinLater, restore, setup, syncNow, usePairVersion, useSync, type SetupResult } from '../sync'
 import { t } from '../texts'
 
@@ -100,6 +101,37 @@ function PartnerRecent({ partnerId }: { partnerId: string }) {
   )
 }
 
+function Compare({ partnerId, partnerName }: { partnerId: string; partnerName: string }) {
+  const rows = useLiveQuery(async () => compare(await loadMine(), await loadPartner(partnerId)), [partnerId])
+  if (!rows) return null
+  const me = average(rows.map((r) => r.me))
+  const them = average(rows.map((r) => r.partner))
+  return (
+    <section className="pair-sec">
+      <h2 className="label muted">{t.compareTitle}</h2>
+      {rows.length === 0 ? <p className="label muted hint">{t.compareEmpty}</p> : (
+        <>
+          <div className="cmp-sum">
+            <div><span className="label muted">{t.you}</span><span className="stat">{fmtPct(me)}</span></div>
+            <div><span className="label muted">{partnerName}</span><span className="stat">{fmtPct(them)}</span></div>
+          </div>
+          <ul className="cmp-list">
+            <li className="cmp-row cmp-cols"><span /><span className="label muted">{t.you}</span><span className="label muted">{partnerName}</span></li>
+            {rows.map((r) => (
+              <li key={r.ex.id} className="cmp-row">
+                <span className="cmp-name">{r.ex.name}</span>
+                <span className="cmp-n">{fmtPct(r.me)}</span>
+                <span className="cmp-n">{fmtPct(r.partner)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p className="hint label muted">{t.compareHint}</p>
+    </section>
+  )
+}
+
 export default function Pair({ nav }: { nav: Nav }) {
   const [, force] = useState(0)
   usePairVersion()
@@ -147,6 +179,7 @@ export default function Pair({ nav }: { nav: Nav }) {
           )}
 
           {pair.partner && <PartnerRecent partnerId={pair.partner.id} />}
+          {pair.partner && <Compare partnerId={pair.partner.id} partnerName={pair.partner.name} />}
 
           <section className="pair-sec">
             <h2 className="label muted">{t.syncStatus}</h2>

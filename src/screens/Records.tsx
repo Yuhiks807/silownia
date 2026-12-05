@@ -1,51 +1,59 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
+import ProgressChart from '../components/ProgressChart'
 import TabBar from '../components/TabBar'
+import WeekVolume from '../components/WeekVolume'
 import { db } from '../db'
 import { muscleLabel } from '../exercises'
 import { fmtKg, fmtKm, fmtPace, fmtRunTime } from '../lib/format'
 import type { Nav } from '../lib/nav'
-import { best, e1rm, liveSets } from '../lib/records'
+import { e1rm } from '../lib/records'
+import { exerciseStats, fmtPct, growth, loadMine, loadPartner } from '../lib/stats'
+import { getPair, usePairVersion } from '../sync'
 import { t } from '../texts'
 
 const fmtDate = (ms: number) => new Date(ms).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })
+const r05 = (x: number) => Math.round(x * 2) / 2
+const WHO_KEY = 'silownia.progressWho'
 
 export default function Records({ nav }: { nav: Nav }) {
+  usePairVersion()
+  const partner = getPair().partner
   const [open, setOpen] = useState<string | null>(null)
-  const rows = useLiveQuery(async () => {
-    const all = await liveSets((s) => s.weightKg > 0 && s.reps > 0)
-    const finished = new Set((await db.workouts.filter((w) => !!w.finishedAt).primaryKeys()) as string[])
-    const sets = all.filter((s) => finished.has(s.workoutId))
-    const exIds = [...new Set(sets.map((s) => s.exerciseId))]
-    const rows = await Promise.all(exIds.map(async (id) => {
-      const ex = await db.exercises.get(id)
-      const mine = sets.filter((s) => s.exerciseId === id)
-      const top = best(mine)!
-      const heaviest = mine.reduce((h, s) => (s.weightKg > h.weightKg ? s : h), mine[0])
-      // Najlepsza seria z każdego treningu, od najnowszego.
-      const byWorkout = new Map<string, typeof mine>()
-      for (const s of mine) byWorkout.set(s.workoutId, [...(byWorkout.get(s.workoutId) ?? []), s])
-      const sessions = [...byWorkout.values()].map((ws) => best(ws)!).sort((a, b) => b.doneAt - a.doneAt).slice(0, 6)
-      return { ex, top, heaviest, sessions }
-    }))
-    return rows.filter((r) => r.ex).sort((a, b) => a.ex!.name.localeCompare(b.ex!.name, 'pl'))
-  }, [])
-  const running = useLiveQuery(async () => {
-    const runs = (await db.runs.toArray()).filter((r) => !r.deletedAt && r.distanceM > 0 && r.durationS > 0)
-    if (!runs.length) return null
+  const [who, setWho] = useState<'me' | 'partner'>(() => (partner && localStorage.getItem(WHO_KEY) === 'partner' ? 'partner' : 'me'))
+  const showPartner = who === 'partner' && !!partner
+  const pick = (w: 'me' | 'partner') => { setWho(w); setOpen(null); localStorage.setItem(WHO_KEY, w) }
+
+  // Dexie odświeża ten widok po każdej zmianie (także po pobraniu danych partnera).
+  const ds = useLiveQuery(async () => {
+    await db.partner.count() // śledzenie tabeli partnera
+    return showPartner ? loadPartner(partner!.id) : loadMine()
+  }, [showPartner, partner?.id])
+
+  const rows = ds ? exerciseStats(ds) : undefined
+  const running = (() => {
+    const runs = ds?.runs
+    if (!runs?.length) return null
     const longest = runs.reduce((a, b) => (b.distanceM > a.distanceM ? b : a))
     const paced = runs.filter((r) => r.distanceM >= 1000)
     const fastest = paced.length ? paced.reduce((a, b) => (b.durationS / b.distanceM < a.durationS / a.distanceM ? b : a)) : null
     const m0 = new Date(); m0.setDate(1); m0.setHours(0, 0, 0, 0)
     const month = runs.filter((r) => r.date >= m0.getTime())
     return { longest, fastest, monthM: month.reduce((s, r) => s + r.distanceM, 0), monthN: month.length }
-  }, [])
+  })()
 
   return (
     <main className="screen">
-      <header className="topbar"><span className="label">{t.tabRecords}</span>{rows && rows.length > 0 && <span className="label muted">{t.e1rm}</span>}</header>
+      <header className="topbar"><span className="label">{t.tabRecords}</span>{showPartner && <span className="label muted">{t.readOnly}</span>}</header>
+      {partner && (
+        <div className="segment">
+          <button className={who === 'me' ? 'on' : ''} onClick={() => pick('me')}>{t.you}</button>
+          <button className={showPartner ? 'on' : ''} onClick={() => pick('partner')}>{partner.name}</button>
+        </div>
+      )}
       <div className="scroll">
-        {rows?.length === 0 && !running && <p className="empty label muted">{t.noRecords}</p>}
+        {ds && <WeekVolume key={who} ds={ds} />}
+        {rows?.length === 0 && !running && <p className="empty label muted">{showPartner ? t.partnerNoRecords : t.noRecords}</p>}
         {running && (
           <>
             <h2 className="month label muted">{t.running}</h2>
@@ -66,37 +74,48 @@ export default function Records({ nav }: { nav: Nav }) {
                 <span className="label muted">{t.totalRuns(running.monthN)}</span>
               </div>
             </div>
-            {rows && rows.length > 0 && <h2 className="month label muted">{t.gym}</h2>}
           </>
         )}
+        {rows && rows.length > 0 && <h2 className="month label muted rec-head"><span>{t.gym}</span><span>{t.e1rm}</span></h2>}
         <ul>
-          {rows?.map(({ ex, top, heaviest, sessions }) => (
-            <li key={ex!.id} className={`rec${open === ex!.id ? ' open' : ''}`}>
-              <button className="rec-row" onClick={() => setOpen(open === ex!.id ? null : ex!.id)}>
-                <span className="rec-main">
-                  <span className="rec-name">{ex!.name}</span>
-                  <span className="label muted">{muscleLabel(ex!.primaryMuscle)} · {fmtKg(top.weightKg)} × {top.reps} · {fmtDate(top.doneAt)}</span>
-                </span>
-                <span className="rec-val">{fmtKg(Math.round(e1rm(top) * 2) / 2)}<small>kg</small></span>
-              </button>
-              {open === ex!.id && (
-                <div className="rec-more">
-                  <p className="label muted">{t.heaviest}: <span className="txt">{fmtKg(heaviest.weightKg)} × {heaviest.reps} · {fmtDate(heaviest.doneAt)}</span></p>
-                  <p className="label muted">{t.sessions}</p>
-                  <ul className="rec-sessions">
-                    {sessions.map((s) => (
-                      <li key={s.id}>
-                        <span className="label muted">{fmtDate(s.doneAt)}</span>
-                        <span>{fmtKg(s.weightKg)} × {s.reps}</span>
-                        <span className="muted">{fmtKg(Math.round(e1rm(s) * 2) / 2)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="label muted hint">{t.e1rmHint}</p>
-                </div>
-              )}
-            </li>
-          ))}
+          {rows?.map(({ ex, top, heaviest, sessions }) => {
+            const g = growth(sessions)
+            return (
+              <li key={ex.id} className={`rec${open === ex.id ? ' open' : ''}`}>
+                <button className="rec-row" onClick={(e) => {
+                  const li = e.currentTarget.parentElement
+                  setOpen(open === ex.id ? null : ex.id)
+                  if (open !== ex.id) setTimeout(() => li?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+                }}>
+                  <span className="rec-main">
+                    <span className="rec-name">{ex.name}</span>
+                    <span className="label muted">{muscleLabel(ex.primaryMuscle)} · {fmtKg(top.weightKg)} × {top.reps} · {fmtDate(top.doneAt)}</span>
+                  </span>
+                  <span className="rec-side">
+                    <span className="rec-val">{fmtKg(r05(e1rm(top)))}<small>kg</small></span>
+                    {g !== null && <span className="label muted">{fmtPct(g)}</span>}
+                  </span>
+                </button>
+                {open === ex.id && (
+                  <div className="rec-more">
+                    <ProgressChart data={sessions} />
+                    <p className="label muted">{t.heaviest}: <span className="txt">{fmtKg(heaviest.weightKg)} × {heaviest.reps} · {fmtDate(heaviest.doneAt)}</span></p>
+                    <p className="label muted">{t.sessions}</p>
+                    <ul className="rec-sessions">
+                      {[...sessions].reverse().slice(0, 6).map((s) => (
+                        <li key={s.workoutId}>
+                          <span className="label muted">{fmtDate(s.at)}</span>
+                          <span>{fmtKg(s.top.weightKg)} × {s.top.reps}</span>
+                          <span className="muted">{fmtKg(r05(s.value))}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="label muted hint">{t.e1rmHint} {t.growthHint}</p>
+                  </div>
+                )}
+              </li>
+            )
+          })}
         </ul>
       </div>
       <TabBar current="records" nav={nav} />
