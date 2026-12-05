@@ -57,6 +57,21 @@ export interface WorkoutSet extends Row {
   doneAt: number
 }
 
+export interface PlanRun extends Row {
+  planDayId: string
+  description: string
+  targetDistanceM: number | null
+  targetDurationS: number | null
+}
+
+export interface Run extends Row {
+  date: number // początek biegu (ms)
+  distanceM: number
+  durationS: number
+  note: string
+  planDayId: string | null
+}
+
 export const db = new Dexie('silownia') as Dexie & {
   exercises: EntityTable<Exercise, 'id'>
   plans: EntityTable<Plan, 'id'>
@@ -64,6 +79,8 @@ export const db = new Dexie('silownia') as Dexie & {
   planExercises: EntityTable<PlanExercise, 'id'>
   workouts: EntityTable<Workout, 'id'>
   workoutSets: EntityTable<WorkoutSet, 'id'>
+  planRuns: EntityTable<PlanRun, 'id'>
+  runs: EntityTable<Run, 'id'>
 }
 
 db.version(1).stores({
@@ -73,6 +90,11 @@ db.version(1).stores({
   planExercises: 'id, planDayId',
   workouts: 'id, startedAt, finishedAt, planDayId',
   workoutSets: 'id, workoutId, exerciseId, doneAt',
+})
+
+db.version(2).stores({
+  planRuns: 'id, planDayId',
+  runs: 'id, date, planDayId',
 })
 
 // Do etapu 5 (para i logowanie) wszystko należy do lokalnego profilu.

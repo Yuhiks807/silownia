@@ -9,6 +9,7 @@ import PlanEdit from './screens/PlanEdit'
 import Picker from './screens/Picker'
 import Plans from './screens/Plans'
 import Records from './screens/Records'
+import RunEntry from './screens/RunEntry'
 import Summary from './screens/Summary'
 import WorkoutScreen from './screens/Workout'
 import WorkoutDetail from './screens/WorkoutDetail'
@@ -39,6 +40,7 @@ export default function App() {
     case 'records': return <Records nav={nav} />
     case 'workout': return <WorkoutDetail key={r.id} id={r.id} nav={nav} />
     case 'plans': return <Plans nav={nav} />
+    case 'run': return <RunEntry key={r.id ?? r.planDayId ?? 'new'} id={r.id} planDayId={r.planDayId} nav={nav} />
     case 'plan': return <PlanEdit key={r.id} id={r.id} nav={nav} />
     case 'picker': return <Picker dayId={r.dayId} nav={nav} />
     case 'newExercise': return <NewExercise dayId={r.dayId} nav={nav} />

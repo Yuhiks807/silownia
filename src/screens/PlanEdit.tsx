@@ -2,8 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowDown, ArrowUp, ChevronLeft, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import Stepper from '../components/Stepper'
-import { base, db, type PlanDay, type PlanExercise } from '../db'
-import { fmtClock, fmtKg } from '../lib/format'
+import { base, db, type PlanDay, type PlanExercise, type PlanRun } from '../db'
+import { fmtClock, fmtKg, fmtKm } from '../lib/format'
 import type { Nav } from '../lib/nav'
 import { useConfirm } from '../lib/useConfirm'
 import { t } from '../texts'
@@ -21,10 +21,13 @@ export default function PlanEdit({ id, nav }: { id: string; nav: Nav }) {
     const items = await Promise.all(days.map(async (d) =>
       (await db.planExercises.where('planDayId').equals(d.id).sortBy('order')).filter((i) => !i.deletedAt)))
     const exercises = new Map((await db.exercises.toArray()).map((e) => [e.id, e]))
-    return { plan, days, items, exercises }
+    const runs = await Promise.all(days.map(async (d) =>
+      (await db.planRuns.where('planDayId').equals(d.id).toArray()).find((r) => !r.deletedAt)))
+    return { plan, days, items, exercises, runs }
   }, [id])
   if (!data?.plan) return null
-  const { plan, days, items, exercises } = data
+  const { plan, days, items, exercises, runs } = data
+  const isRun = plan.kind === 'bieg'
 
   const rename = (name: string) => db.plans.update(id, { name, updatedAt: now() })
   const setActive = async () => {
@@ -36,7 +39,12 @@ export default function PlanEdit({ id, nav }: { id: string; nav: Nav }) {
     await db.plans.update(id, { deletedAt: now(), active: false, updatedAt: now() })
     nav.back()
   }
-  const addDay = () => db.planDays.add({ ...base(), planId: id, name: t.dayName(days.length), order: (days.at(-1)?.order ?? -1) + 1 })
+  const addDay = async () => {
+    const day = { ...base(), planId: id, name: isRun ? t.runDay(days.length) : t.dayName(days.length), order: (days.at(-1)?.order ?? -1) + 1 }
+    await db.planDays.add(day)
+    if (isRun) await db.planRuns.add({ ...base(), planDayId: day.id, description: '', targetDistanceM: 5000, targetDurationS: null })
+  }
+  const patchRun = (r: PlanRun, p: Partial<PlanRun>) => db.planRuns.update(r.id, { ...p, updatedAt: now() })
   const renameDay = (d: PlanDay, name: string) => db.planDays.update(d.id, { name, updatedAt: now() })
   const removeDay = (d: PlanDay) => db.planDays.update(d.id, { deletedAt: now(), updatedAt: now() })
   const patch = (i: PlanExercise, p: Partial<PlanExercise>) => db.planExercises.update(i.id, { ...p, updatedAt: now() })
@@ -72,6 +80,24 @@ export default function PlanEdit({ id, nav }: { id: string; nav: Nav }) {
                 {confirm.armed === d.id ? <span className="label">{t.sure}</span> : <Trash2 size={20} />}
               </button>
             </div>
+            {isRun && runs[di] && (() => {
+              const r = runs[di]!
+              return (
+                <div className="run-day">
+                  <input className="note-input" placeholder={t.descriptionPh} defaultValue={r.description}
+                    onBlur={(e) => patchRun(r, { description: e.target.value.trim() })} />
+                  <div className="steppers">
+                    <Stepper label={t.targetDistance} value={r.targetDistanceM ?? 0} step={500} max={100000}
+                      display={r.targetDistanceM ? fmtKm(r.targetDistanceM) : t.none}
+                      onChange={(v) => patchRun(r, { targetDistanceM: v || null })} />
+                    <Stepper label={t.targetTime} value={Math.round((r.targetDurationS ?? 0) / 60)} step={1} max={600}
+                      display={r.targetDurationS ? String(Math.round(r.targetDurationS / 60)) : t.none}
+                      onChange={(v) => patchRun(r, { targetDurationS: v ? v * 60 : null })} />
+                  </div>
+                </div>
+              )
+            })()}
+            {!isRun && <>
             <ul>
               {items[di].length === 0 && <li className="empty label muted">{t.emptyDay}</li>}
               {items[di].map((i, k) => {
@@ -112,6 +138,7 @@ export default function PlanEdit({ id, nav }: { id: string; nav: Nav }) {
               })}
             </ul>
             <button className="add-row label" onClick={() => nav.go({ name: 'picker', dayId: d.id })}><Plus size={18} />{t.addExercise}</button>
+            </>}
           </section>
         ))}
       </div>

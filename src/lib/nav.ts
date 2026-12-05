@@ -7,6 +7,7 @@ export type Route =
   | { name: 'picker'; dayId: string }
   | { name: 'newExercise'; dayId: string }
   | { name: 'workout'; id: string }
+  | { name: 'run'; id?: string; planDayId?: string }
 
 export interface Nav {
   go: (r: Route) => void

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import TabBar from '../components/TabBar'
 import { db } from '../db'
 import { muscleLabel } from '../exercises'
-import { fmtKg } from '../lib/format'
+import { fmtKg, fmtKm, fmtPace, fmtRunTime } from '../lib/format'
 import type { Nav } from '../lib/nav'
 import { best, e1rm, liveSets } from '../lib/records'
 import { t } from '../texts'
@@ -30,12 +30,45 @@ export default function Records({ nav }: { nav: Nav }) {
     }))
     return rows.filter((r) => r.ex).sort((a, b) => a.ex!.name.localeCompare(b.ex!.name, 'pl'))
   }, [])
+  const running = useLiveQuery(async () => {
+    const runs = (await db.runs.toArray()).filter((r) => !r.deletedAt && r.distanceM > 0 && r.durationS > 0)
+    if (!runs.length) return null
+    const longest = runs.reduce((a, b) => (b.distanceM > a.distanceM ? b : a))
+    const paced = runs.filter((r) => r.distanceM >= 1000)
+    const fastest = paced.length ? paced.reduce((a, b) => (b.durationS / b.distanceM < a.durationS / a.distanceM ? b : a)) : null
+    const m0 = new Date(); m0.setDate(1); m0.setHours(0, 0, 0, 0)
+    const month = runs.filter((r) => r.date >= m0.getTime())
+    return { longest, fastest, monthM: month.reduce((s, r) => s + r.distanceM, 0), monthN: month.length }
+  }, [])
 
   return (
     <main className="screen">
-      <header className="topbar"><span className="label">{t.tabRecords}</span><span className="label muted">{t.e1rm}</span></header>
+      <header className="topbar"><span className="label">{t.tabRecords}</span>{rows && rows.length > 0 && <span className="label muted">{t.e1rm}</span>}</header>
       <div className="scroll">
-        {rows?.length === 0 && <p className="empty label muted">{t.noRecords}</p>}
+        {rows?.length === 0 && !running && <p className="empty label muted">{t.noRecords}</p>}
+        {running && (
+          <>
+            <h2 className="month label muted">{t.running}</h2>
+            <div className="run-recs">
+              <div>
+                <span className="label muted">{t.longestRun}</span>
+                <span className="stat">{fmtKm(running.longest.distanceM)}<small>km</small></span>
+                <span className="label muted">{fmtRunTime(running.longest.durationS)} · {fmtDate(running.longest.date)}</span>
+              </div>
+              <div>
+                <span className="label muted">{t.fastestPace}</span>
+                <span className="stat">{running.fastest ? fmtPace(running.fastest.distanceM, running.fastest.durationS) : '–'}<small>/km</small></span>
+                <span className="label muted">{running.fastest ? `${fmtKm(running.fastest.distanceM)} km · ${fmtDate(running.fastest.date)}` : t.fastestPaceHint}</span>
+              </div>
+              <div>
+                <span className="label muted">{t.monthDistance}</span>
+                <span className="stat">{fmtKm(running.monthM)}<small>km</small></span>
+                <span className="label muted">{t.totalRuns(running.monthN)}</span>
+              </div>
+            </div>
+            {rows && rows.length > 0 && <h2 className="month label muted">{t.gym}</h2>}
+          </>
+        )}
         <ul>
           {rows?.map(({ ex, top, heaviest, sessions }) => (
             <li key={ex!.id} className={`rec${open === ex!.id ? ' open' : ''}`}>
