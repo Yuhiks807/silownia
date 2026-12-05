@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
+import TabBar from '../components/TabBar'
 import { base, db } from '../db'
 import type { Nav } from '../lib/nav'
 import { t } from '../texts'
@@ -24,7 +25,6 @@ export default function Plans({ nav }: { nav: Nav }) {
   return (
     <main className="screen">
       <header className="topbar">
-        <button className="back label" onClick={nav.back}><ChevronLeft size={20} />{t.back}</button>
         <span className="label">{t.plans}</span>
       </header>
       <div className="scroll">
@@ -42,7 +42,8 @@ export default function Plans({ nav }: { nav: Nav }) {
           ))}
         </ul>
       </div>
-      <div className="bottom"><button className="primary" onClick={create}>{t.newPlan}</button></div>
+      <div className="bottom tight"><button className="secondary" onClick={create}>{t.newPlan}</button></div>
+      <TabBar current="plans" nav={nav} />
     </main>
   )
 }

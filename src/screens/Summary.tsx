@@ -1,5 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { Trophy } from 'lucide-react'
 import { db } from '../db'
+import { liveSets, prSetIds } from '../lib/records'
 import { fmtDuration, fmtKg } from '../lib/format'
 import { t } from '../texts'
 
@@ -15,10 +17,11 @@ export default function Summary({ workoutId, onDone }: { workoutId: string; onDo
         return { name: ex?.name ?? '', sets: mine }
       }),
     )
-    return { w, sets, rows }
+    const prs = w ? prSetIds(await liveSets(), sets, workoutId, w.startedAt) : new Set<string>()
+    return { w, sets, rows, prs }
   }, [workoutId])
   if (!data?.w) return null
-  const { w, sets, rows } = data
+  const { w, sets, rows, prs } = data
   const tonnage = sets.reduce((sum, s) => sum + s.weightKg * s.reps, 0)
 
   return (
@@ -29,11 +32,14 @@ export default function Summary({ workoutId, onDone }: { workoutId: string; onDo
         <div><span className="label muted">{t.sets}</span><span className="stat">{sets.length}</span></div>
         <div><span className="label muted">{t.tonnage}</span><span className="stat">{fmtKg(Math.round(tonnage))}<small>kg</small></span></div>
       </div>
+      {prs.size > 0 && <p className="pr-line label ok"><Trophy size={16} />{t.newRecords}: {prs.size}</p>}
       <ul className="summary-list">
         {rows.map((r) => (
           <li key={r.name}>
             <span className="summary-name">{r.name}</span>
-            <span className="summary-sets">{r.sets.map((s) => `${fmtKg(s.weightKg)}×${s.reps}`).join('  ')}</span>
+            <span className="summary-sets">
+              {r.sets.map((s) => <span key={s.id} className={prs.has(s.id) ? 'ok' : ''}>{fmtKg(s.weightKg)}×{s.reps}{prs.has(s.id) && <Trophy size={16} />}</span>)}
+            </span>
           </li>
         ))}
       </ul>

@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, ListChecks } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
+import TabBar from '../components/TabBar'
 import { base, db } from '../db'
 import { daysBetween } from '../lib/format'
 import type { Nav } from '../lib/nav'
@@ -30,8 +31,8 @@ export default function Home({ nav }: { nav: Nav }) {
     <main className="screen home">
       <header className="topbar">
         <span className="label muted">{new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
-        <button className="label nav-btn" onClick={() => nav.go({ name: 'plans' })}><ListChecks size={18} />{t.plans}</button>
       </header>
+      <div className="scroll">
       <h1 className="home-title">{t.chooseDay}</h1>
       <ul className="day-list">
         {days?.map(({ pd, names, last }) => (
@@ -50,9 +51,11 @@ export default function Home({ nav }: { nav: Nav }) {
       {days && days.length === 0 && (
         <div className="empty">
           <p className="label muted">{t.noActivePlan}</p>
-          <button className="chip" onClick={() => nav.go({ name: 'plans' })}>{t.goToPlans}</button>
+          <button className="chip" onClick={() => nav.tab({ name: 'plans' })}>{t.goToPlans}</button>
         </div>
       )}
+      </div>
+      <TabBar current="home" nav={nav} />
     </main>
   )
 }

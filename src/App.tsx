@@ -2,13 +2,16 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 import { db } from './db'
 import type { Nav, Route } from './lib/nav'
+import History from './screens/History'
 import Home from './screens/Home'
 import NewExercise from './screens/NewExercise'
 import PlanEdit from './screens/PlanEdit'
 import Picker from './screens/Picker'
 import Plans from './screens/Plans'
+import Records from './screens/Records'
 import Summary from './screens/Summary'
 import WorkoutScreen from './screens/Workout'
+import WorkoutDetail from './screens/WorkoutDetail'
 
 export default function App() {
   const [summaryId, setSummaryId] = useState<string | null>(null)
@@ -17,6 +20,7 @@ export default function App() {
     go: (r) => setStack((s) => [...s, r]),
     back: () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s)),
     replace: (r) => setStack((s) => [...s.slice(0, -1), r]),
+    tab: (r) => setStack([r]),
   }), [])
 
   // Niezakończony trening wraca po zamknięciu i ponownym otwarciu aplikacji.
@@ -31,6 +35,9 @@ export default function App() {
 
   const r = stack.at(-1)!
   switch (r.name) {
+    case 'history': return <History nav={nav} />
+    case 'records': return <Records nav={nav} />
+    case 'workout': return <WorkoutDetail key={r.id} id={r.id} nav={nav} />
     case 'plans': return <Plans nav={nav} />
     case 'plan': return <PlanEdit key={r.id} id={r.id} nav={nav} />
     case 'picker': return <Picker dayId={r.dayId} nav={nav} />

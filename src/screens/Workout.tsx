@@ -1,10 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronLeft, ChevronRight, TrendingUp } from 'lucide-react'
+import { ChevronLeft, ChevronRight, TrendingUp, Trophy } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import NumberField from '../components/NumberField'
 import RestBar from '../components/RestBar'
 import { base, db, type Workout, type WorkoutSet } from '../db'
 import { fmtClock, fmtKg, parseKg } from '../lib/format'
+import { liveSets, prSetIds } from '../lib/records'
 import { suggest } from '../lib/suggest'
 import { unlock } from '../lib/sound'
 import { useRestTimer } from '../lib/useRestTimer'
@@ -24,15 +25,17 @@ export default function WorkoutScreen({ workout, onFinished }: { workout: Workou
       : []
     const exercises = await Promise.all(items.map((i) => db.exercises.get(i.exerciseId)))
     const sets = (await db.workoutSets.where('workoutId').equals(workout.id).toArray()).filter((s) => !s.deletedAt)
+    const deletedWorkouts = new Set((await db.workouts.filter((w) => !!w.deletedAt).primaryKeys()) as string[])
     // Serie z poprzedniego zakończonego treningu, w którym było dane ćwiczenie.
     const last: Record<string, WorkoutSet[]> = {}
     for (const i of items) {
       const prev = (await db.workoutSets.where('exerciseId').equals(i.exerciseId).toArray())
-        .filter((s) => s.workoutId !== workout.id && !s.deletedAt)
+        .filter((s) => s.workoutId !== workout.id && !s.deletedAt && !deletedWorkouts.has(s.workoutId))
       const lastWorkoutId = prev.sort((a, b) => b.doneAt - a.doneAt)[0]?.workoutId
       last[i.exerciseId] = prev.filter((s) => s.workoutId === lastWorkoutId).sort((a, b) => a.setIndex - b.setIndex)
     }
-    return { day, items, exercises, sets, last }
+    const prs = prSetIds(await liveSets(), sets, workout.id, workout.startedAt)
+    return { day, items, exercises, sets, last, prs }
   }, [workout.id])
 
   const [idx, setIdx] = useState(0)
@@ -162,12 +165,13 @@ export default function WorkoutScreen({ workout, onFinished }: { workout: Workou
           <ol className="done-sets">
             {current.map((s) => (
               <li key={s.id}>
-                <button className={editing?.id === s.id ? 'on' : ''} onClick={() => {
+                <button className={`${editing?.id === s.id ? 'on' : ''}${data.prs.has(s.id) ? ' pr' : ''}`} onClick={() => {
                   if (editing?.id === s.id) { setEditing(null); return }
                   setEditing(s); setWeight(s.weightKg); setReps(s.reps)
                 }}>
                   <span className="label muted">{s.setIndex}</span>
                   <span>{fmtKg(s.weightKg)}×{s.reps}</span>
+                  {data.prs.has(s.id) && <Trophy size={16} />}
                 </button>
               </li>
             ))}
