@@ -72,6 +72,27 @@ export interface Run extends Row {
   planDayId: string | null
 }
 
+// Pomiar ciała. Puste pole = nie mierzone tego dnia.
+export interface Measurement extends Row {
+  date: number
+  weightKg: number | null
+  waistCm: number | null
+  chestCm: number | null
+  hipsCm: number | null
+  armCm: number | null
+  thighCm: number | null
+}
+export type BodyField = 'weightKg' | 'waistCm' | 'chestCm' | 'hipsCm' | 'armCm' | 'thighCm'
+
+// Cel: ciężar w ćwiczeniu (ciężar × powtórzenia), masa ciała albo dystans jednego biegu.
+export interface Goal extends Row {
+  kind: 'lift' | 'body' | 'run'
+  exerciseId: string | null // dla 'lift'
+  target: number // kg (lift, body) albo metry (run)
+  reps: number | null // dla 'lift'
+  start: number | null // masa ciała w chwili ustawienia celu (kierunek: chudnięcie lub przybieranie)
+}
+
 // Kopia danych partnera (tylko do odczytu), pobrana z Supabase.
 export interface PartnerRow {
   key: string // tbl:id
@@ -93,6 +114,8 @@ export const db = new Dexie('silownia') as Dexie & {
   planRuns: EntityTable<PlanRun, 'id'>
   runs: EntityTable<Run, 'id'>
   partner: EntityTable<PartnerRow, 'key'>
+  measurements: EntityTable<Measurement, 'id'>
+  goals: EntityTable<Goal, 'id'>
 }
 
 db.version(1).stores({
@@ -111,6 +134,11 @@ db.version(2).stores({
 
 db.version(3).stores({
   partner: 'key, tbl, ownerId',
+})
+
+db.version(4).stores({
+  measurements: 'id, date',
+  goals: 'id',
 })
 
 // Do etapu 5 (para i logowanie) wszystko należy do lokalnego profilu.

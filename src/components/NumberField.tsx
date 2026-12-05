@@ -9,13 +9,14 @@ interface Props {
   parse: (s: string) => number
   onChange: (n: number) => void
   big?: boolean
+  per?: number // dokładność: 4 = co 0,25; 10 = co 0,1
 }
 
 // Duża liczba z przyciskami −/+. Tapnięcie w liczbę otwiera klawiaturę.
-export default function NumberField({ label, value, step, format, parse, onChange, big }: Props) {
+export default function NumberField({ label, value, step, format, parse, onChange, big, per = 4 }: Props) {
   const [draft, setDraft] = useState<string | null>(null)
   useEffect(() => setDraft(null), [value])
-  const change = (d: number) => onChange(Math.max(0, Math.round((value + d) * 4) / 4))
+  const change = (d: number) => onChange(Math.max(0, Math.round((value + d) * per) / per))
 
   return (
     <div className={`numfield${big ? ' big' : ''}`}>

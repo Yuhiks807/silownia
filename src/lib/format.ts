@@ -56,3 +56,9 @@ export const fmtDigits = (d: string) => {
   if (rest.length <= 2) return `${Number(rest)}:${sec}`
   return `${Number(rest.slice(0, -2))}:${rest.slice(-2)}:${sec}`
 }
+
+// Liczba z dokładnością do 0,1 (masa ciała, obwody). Pusty tekst = brak wartości.
+export const parseDec = (s: string): number | null => {
+  const n = Number(s.replace(',', '.').replace(/[^\d.]/g, ''))
+  return s.trim() && Number.isFinite(n) && n > 0 ? Math.round(n * 10) / 10 : null
+}

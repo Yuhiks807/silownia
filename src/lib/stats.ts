@@ -1,4 +1,4 @@
-import { db, type Exercise, type Muscle, type Run, type Workout, type WorkoutSet } from '../db'
+import { db, type Exercise, type Goal, type Measurement, type Muscle, type BodyField, type Run, type Workout, type WorkoutSet } from '../db'
 import { best, e1rm } from './records'
 
 // Te same dane w jednym kształcie: moje (z Dexie) albo partnera (z tabeli partner, tylko do odczytu).
@@ -7,9 +7,11 @@ export interface DataSet {
   workouts: Workout[] // zakończone, nieusunięte
   sets: WorkoutSet[] // prawdziwe serie z tych treningów
   runs: Run[]
+  measurements: Measurement[] // od najstarszego
+  goals: Goal[]
 }
 
-function build(exercises: Exercise[], workouts: Workout[], sets: WorkoutSet[], runs: Run[]): DataSet {
+function build(exercises: Exercise[], workouts: Workout[], sets: WorkoutSet[], runs: Run[], measurements: Measurement[], goals: Goal[]): DataSet {
   const ws = workouts.filter((w) => !w.deletedAt && w.finishedAt)
   const ids = new Set(ws.map((w) => w.id))
   return {
@@ -17,11 +19,14 @@ function build(exercises: Exercise[], workouts: Workout[], sets: WorkoutSet[], r
     workouts: ws,
     sets: sets.filter((s) => !s.deletedAt && ids.has(s.workoutId) && s.weightKg > 0 && s.reps > 0),
     runs: runs.filter((r) => !r.deletedAt && r.distanceM > 0 && r.durationS > 0),
+    measurements: measurements.filter((m) => !m.deletedAt).sort((a, b) => a.date - b.date || a.updatedAt - b.updatedAt),
+    goals: goals.filter((g) => !g.deletedAt).sort((a, b) => a.updatedAt - b.updatedAt),
   }
 }
 
 export async function loadMine(): Promise<DataSet> {
-  return build(await db.exercises.toArray(), await db.workouts.toArray(), await db.workoutSets.toArray(), await db.runs.toArray())
+  return build(await db.exercises.toArray(), await db.workouts.toArray(), await db.workoutSets.toArray(), await db.runs.toArray(),
+    await db.measurements.toArray(), await db.goals.toArray())
 }
 
 export async function loadPartner(partnerId: string): Promise<DataSet> {
@@ -31,7 +36,8 @@ export async function loadPartner(partnerId: string): Promise<DataSet> {
   const mine = await db.exercises.toArray()
   const theirs = of<Exercise>('exercises')
   const known = new Set(theirs.map((e) => e.id))
-  return build([...theirs, ...mine.filter((e) => !known.has(e.id))], of<Workout>('workouts'), of<WorkoutSet>('workoutSets'), of<Run>('runs'))
+  return build([...theirs, ...mine.filter((e) => !known.has(e.id))], of<Workout>('workouts'), of<WorkoutSet>('workoutSets'), of<Run>('runs'),
+    of<Measurement>('measurements'), of<Goal>('goals'))
 }
 
 export interface Session { workoutId: string; at: number; top: WorkoutSet; value: number }
@@ -107,3 +113,38 @@ export const average = (xs: (number | null)[]) => {
 
 export const fmtPct = (x: number | null) =>
   x === null ? '–' : `${x >= 0 ? '+' : '−'}${Math.abs(Math.round(x * 100))}%`
+
+// Ostatnia zmierzona wartość pola (np. masa ciała).
+export function latest(ms: Measurement[], field: BodyField) {
+  for (let i = ms.length - 1; i >= 0; i--) { const v = ms[i][field]; if (v != null && v > 0) return { value: v, at: ms[i].date } }
+  return null
+}
+export const series = (ms: Measurement[], field: BodyField) =>
+  ms.flatMap((m) => (m[field] != null && m[field]! > 0 ? [{ at: m.date, value: m[field]! }] : []))
+
+export interface GoalState { progress: number; reached: boolean; current: number | null; detail?: WorkoutSet }
+
+// Jak daleko do celu (0–1) i czy już osiągnięty.
+export function goalState(g: Goal, ds: DataSet): GoalState {
+  if (g.kind === 'lift') {
+    const sets = ds.sets.filter((s) => s.exerciseId === g.exerciseId)
+    const reps = g.reps ?? 1
+    const hit = sets.find((s) => s.weightKg >= g.target && s.reps >= reps)
+    const top = best(sets)
+    const goal = e1rm({ weightKg: g.target, reps })
+    const progress = hit ? 1 : top && goal > 0 ? Math.min(0.99, e1rm(top) / goal) : 0
+    return { progress, reached: !!hit, current: top ? e1rm(top) : null, detail: hit ?? top ?? undefined }
+  }
+  if (g.kind === 'run') {
+    const longest = Math.max(0, ...ds.runs.map((r) => r.distanceM))
+    return { progress: Math.min(1, longest / g.target), reached: longest >= g.target, current: longest || null }
+  }
+  const now = latest(ds.measurements, 'weightKg')?.value ?? null
+  if (now === null) return { progress: 0, reached: false, current: null }
+  const start = g.start ?? now
+  const down = start >= g.target
+  const reached = down ? now <= g.target : now >= g.target
+  const span = Math.abs(start - g.target)
+  const progress = reached ? 1 : span > 0 ? Math.max(0, Math.min(0.99, (down ? start - now : now - start) / span)) : 0
+  return { progress, reached, current: now }
+}

@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
+import GoalsBody from '../components/GoalsBody'
 import ProgressChart from '../components/ProgressChart'
 import TabBar from '../components/TabBar'
 import WeekVolume from '../components/WeekVolume'
@@ -52,7 +53,8 @@ export default function Records({ nav }: { nav: Nav }) {
         </div>
       )}
       <div className="scroll">
-        {ds && <WeekVolume key={who} ds={ds} />}
+        {ds && <GoalsBody ds={ds} partner={showPartner} nav={nav} />}
+        {ds && <><h2 className="month label muted">{t.volume}</h2><WeekVolume key={who} ds={ds} /></>}
         {rows?.length === 0 && !running && <p className="empty label muted">{showPartner ? t.partnerNoRecords : t.noRecords}</p>}
         {running && (
           <>
@@ -98,7 +100,7 @@ export default function Records({ nav }: { nav: Nav }) {
                 </button>
                 {open === ex.id && (
                   <div className="rec-more">
-                    <ProgressChart data={sessions} />
+                    <ProgressChart data={sessions.map((s) => ({ at: s.at, value: s.value, note: `${fmtKg(s.top.weightKg)} × ${s.top.reps}` }))} />
                     <p className="label muted">{t.heaviest}: <span className="txt">{fmtKg(heaviest.weightKg)} × {heaviest.reps} · {fmtDate(heaviest.doneAt)}</span></p>
                     <p className="label muted">{t.sessions}</p>
                     <ul className="rec-sessions">

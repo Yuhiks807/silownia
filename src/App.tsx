@@ -2,7 +2,10 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 import { db } from './db'
 import type { Nav, Route } from './lib/nav'
+import Body from './screens/Body'
+import GoalEdit from './screens/GoalEdit'
 import History from './screens/History'
+import MeasureEntry from './screens/MeasureEntry'
 import Home from './screens/Home'
 import NewExercise from './screens/NewExercise'
 import Pair from './screens/Pair'
@@ -43,6 +46,9 @@ export default function App() {
     case 'plans': return <Plans nav={nav} />
     case 'pair': return <Pair nav={nav} />
     case 'run': return <RunEntry key={r.id ?? r.planDayId ?? 'new'} id={r.id} planDayId={r.planDayId} nav={nav} />
+    case 'body': return <Body key={String(r.partner)} partner={r.partner} nav={nav} />
+    case 'measure': return <MeasureEntry key={r.id ?? 'new'} id={r.id} nav={nav} />
+    case 'goal': return <GoalEdit key={r.id ?? 'new'} id={r.id} nav={nav} />
     case 'plan': return <PlanEdit key={r.id} id={r.id} nav={nav} />
     case 'picker': return <Picker dayId={r.dayId} nav={nav} />
     case 'newExercise': return <NewExercise dayId={r.dayId} nav={nav} />

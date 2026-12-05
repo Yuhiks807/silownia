@@ -405,3 +405,36 @@ input { font: inherit; }
 .cmp-name { font-family: var(--num); font-weight: 600; font-size: 20px; line-height: 1.1; }
 .cmp-n { font-family: var(--num); font-weight: 700; font-size: 22px; text-align: right; font-variant-numeric: tabular-nums; }
 .chart-plot .u-cursor-x { border-right: 1px dashed var(--muted) !important; }
+
+/* Etap 7: cele i pomiary ciała */
+.with-icon { display: inline-flex; gap: 6px; align-items: center; }
+.add-goal { min-height: 44px; margin: -14px 0; padding: 0 0 0 12px; }
+.goal-empty { padding: 12px var(--pad); }
+.goal { border-bottom: 1px solid var(--line); }
+.goal-in { width: 100%; display: grid; gap: 8px; padding: 14px var(--pad); text-align: left; min-height: 56px; }
+.goal-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.goal-name { font-family: var(--num); font-weight: 600; font-size: 22px; line-height: 1.1; }
+.goal-val { font-family: var(--num); font-weight: 700; font-size: 32px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.goal-val small { font-size: 15px; color: var(--muted); margin-left: 2px; }
+.goal-val.ok { color: var(--ok); }
+.goal-bar { height: 8px; background: var(--surface); border-radius: 0 2px 2px 0; overflow: hidden; }
+.goal-bar i { display: block; height: 100%; background: var(--text); border-radius: 0 2px 2px 0; }
+.goal-bar i.ok { background: var(--ok); }
+.goal-meta { display: flex; justify-content: space-between; gap: 12px; }
+.goal-meta > span:last-child { text-align: right; }
+.body-sum { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 14px var(--pad); min-height: 72px; text-align: left; border-bottom: 1px solid var(--line); }
+.body-sum-main { display: grid; gap: 6px; }
+.body-chart { padding: 12px var(--pad) 8px; border-bottom: 1px solid var(--line); }
+.body-row { width: 100%; display: grid; grid-template-columns: 84px auto 1fr; gap: 12px; align-items: baseline; padding: 12px var(--pad); border-bottom: 1px solid var(--line); text-align: left; min-height: 56px; }
+.body-w { font-family: var(--num); font-weight: 700; font-size: 28px; font-variant-numeric: tabular-nums; }
+.body-w small { font-size: 14px; color: var(--muted); margin-left: 2px; }
+.body-c { font-size: 11px; letter-spacing: .03em; text-align: right; }
+.field-head { display: flex; justify-content: space-between; align-items: center; }
+.circ-grid { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.circ { display: grid; gap: 2px; padding: 8px 12px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); min-height: 72px; }
+.circ input { width: 100%; background: none; border: 0; outline: 0; color: var(--text); font-family: var(--num); font-weight: 700; font-size: 34px; font-variant-numeric: tabular-nums; -webkit-user-select: text; user-select: text; }
+.circ input::placeholder { color: var(--line); }
+.circ:focus-within { background: var(--surface); }
+.segment.three { grid-template-columns: 1fr 1fr 1fr; }
+.select { width: 100%; min-height: 56px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 2px; padding: 0 12px; font-family: var(--num); font-weight: 600; font-size: 22px; -webkit-appearance: none; appearance: none; }
+.select:focus { border-color: var(--accent); outline: 0; }

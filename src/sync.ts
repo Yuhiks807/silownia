@@ -4,7 +4,7 @@ import { SUPABASE_KEY, SUPABASE_URL } from './config'
 import { db, type PartnerRow } from './db'
 
 // Tabele z telefonu, które trafiają do Supabase.
-export const SYNC_TABLES = ['exercises', 'plans', 'planDays', 'planExercises', 'workouts', 'workoutSets', 'planRuns', 'runs'] as const
+export const SYNC_TABLES = ['exercises', 'plans', 'planDays', 'planExercises', 'workouts', 'workoutSets', 'planRuns', 'runs', 'measurements', 'goals'] as const
 
 const K = {
   profile: 'silownia.profile', // { id, name, recovery }
