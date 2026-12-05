@@ -1,18 +1,19 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, ListChecks } from 'lucide-react'
 import { base, db } from '../db'
 import { daysBetween } from '../lib/format'
+import type { Nav } from '../lib/nav'
 import { unlock } from '../lib/sound'
 import { t } from '../texts'
 
-export default function Home() {
+export default function Home({ nav }: { nav: Nav }) {
   const days = useLiveQuery(async () => {
-    const plan = await db.plans.filter((p) => p.active && p.kind === 'silownia').first()
+    const plan = await db.plans.filter((p) => p.active && !p.deletedAt && p.kind === 'silownia').first()
     if (!plan) return []
-    const pds = (await db.planDays.where('planId').equals(plan.id).sortBy('order'))
+    const pds = (await db.planDays.where('planId').equals(plan.id).sortBy('order')).filter((d) => !d.deletedAt)
     return Promise.all(
       pds.map(async (pd) => {
-        const items = await db.planExercises.where('planDayId').equals(pd.id).sortBy('order')
+        const items = (await db.planExercises.where('planDayId').equals(pd.id).sortBy('order')).filter((i) => !i.deletedAt)
         const names = await Promise.all(items.map(async (i) => (await db.exercises.get(i.exerciseId))?.name ?? ''))
         const last = (await db.workouts.where('planDayId').equals(pd.id).filter((w) => w.finishedAt !== null).sortBy('startedAt')).at(-1)
         return { pd, names, last }
@@ -28,8 +29,8 @@ export default function Home() {
   return (
     <main className="screen home">
       <header className="topbar">
-        <span className="label">{t.appName}</span>
         <span className="label muted">{new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+        <button className="label nav-btn" onClick={() => nav.go({ name: 'plans' })}><ListChecks size={18} />{t.plans}</button>
       </header>
       <h1 className="home-title">{t.chooseDay}</h1>
       <ul className="day-list">
@@ -46,6 +47,12 @@ export default function Home() {
           </li>
         ))}
       </ul>
+      {days && days.length === 0 && (
+        <div className="empty">
+          <p className="label muted">{t.noActivePlan}</p>
+          <button className="chip" onClick={() => nav.go({ name: 'plans' })}>{t.goToPlans}</button>
+        </div>
+      )}
     </main>
   )
 }

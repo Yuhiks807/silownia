@@ -20,7 +20,7 @@ export default function WorkoutScreen({ workout, onFinished }: { workout: Workou
   const data = useLiveQuery(async () => {
     const day = workout.planDayId ? await db.planDays.get(workout.planDayId) : undefined
     const items = workout.planDayId
-      ? await db.planExercises.where('planDayId').equals(workout.planDayId).sortBy('order')
+      ? (await db.planExercises.where('planDayId').equals(workout.planDayId).sortBy('order')).filter((i) => !i.deletedAt)
       : []
     const exercises = await Promise.all(items.map((i) => db.exercises.get(i.exerciseId)))
     const sets = (await db.workoutSets.where('workoutId').equals(workout.id).toArray()).filter((s) => !s.deletedAt)
@@ -62,6 +62,17 @@ export default function WorkoutScreen({ workout, onFinished }: { workout: Workou
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.id, current.length, editing])
 
+  if (data && data.items.length === 0) {
+    return (
+      <main className="screen">
+        <header className="topbar"><span className="label">{data.day?.name}</span></header>
+        <p className="empty label muted">{t.emptyDay}</p>
+        <div className="bottom"><button className="primary" onClick={async () => {
+          await db.workouts.update(workout.id, { deletedAt: Date.now(), finishedAt: Date.now(), updatedAt: Date.now() })
+        }}>{t.back}</button></div>
+      </main>
+    )
+  }
   if (!data || !item || !exercise || !sug) return null
 
   const doneCount = (i: number) => data.sets.filter((s) => s.exerciseId === data.items[i].exerciseId).length

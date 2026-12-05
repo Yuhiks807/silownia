@@ -8,12 +8,12 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App'
-import { seedIfEmpty } from './seed'
+import { seed } from './seed'
 
 registerSW({ immediate: true })
 void navigator.storage?.persist?.()
 
-seedIfEmpty().then(() => {
+seed().then(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App />
