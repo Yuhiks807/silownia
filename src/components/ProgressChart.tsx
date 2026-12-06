@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import uPlot from 'uplot'
 import 'uplot/dist/uPlot.min.css'
-import { fmtKg } from '../lib/format'
+import { fmtDate } from '../lib/dates'
+import { fmtKg, r05 } from '../lib/format'
 import { t } from '../texts'
 
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-const day = (ms: number) => new Date(ms).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })
-const r05 = (x: number) => Math.round(x * 2) / 2
 
 export interface Point { at: number; value: number; note?: string }
 
@@ -38,7 +37,7 @@ export default function ProgressChart({ data, unit = 'kg', round = r05, empty = 
       },
       scales: { x: { time: true }, y: { range: [Math.max(0, lo - pad), hi + pad] } },
       axes: [
-        { ...axis, grid: { show: false }, space: 64, values: (_u, vals) => vals.map((v) => day(v * 1000)) },
+        { ...axis, grid: { show: false }, space: 64, values: (_u, vals) => vals.map((v) => fmtDate(v * 1000)) },
         { ...axis, size: 40, space: 36, values: (_u, vals) => vals.map((v) => fmtKg(v)) },
       ],
       series: [{}, { stroke: text, width: 2, points: { size: 8, stroke: text, fill: text, width: 0 } }],
@@ -55,7 +54,7 @@ export default function ProgressChart({ data, unit = 'kg', round = r05, empty = 
     <div className="chart">
       <div className="chart-read">
         <span className="chart-val">{fmtKg(round(shown.value))}<small>{unit}</small></span>
-        <span className="label muted">{day(shown.at)}{shown.note ? ` · ${shown.note}` : ''}</span>
+        <span className="label muted">{fmtDate(shown.at)}{shown.note ? ` · ${shown.note}` : ''}</span>
       </div>
       {data.length < 2 ? <p className="label muted hint">{empty}</p> : <div ref={box} className="chart-plot" />}
     </div>

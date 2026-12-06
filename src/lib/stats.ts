@@ -1,5 +1,6 @@
 import { db, type Exercise, type Goal, type Measurement, type Muscle, type BodyField, type Run, type Workout, type WorkoutSet } from '../db'
 import { best, e1rm } from './records'
+import { addWeeks } from './dates'
 
 // Te same dane w jednym kształcie: moje (z Dexie) albo partnera (z tabeli partner, tylko do odczytu).
 export interface DataSet {
@@ -64,14 +65,6 @@ export function exerciseStats(ds: DataSet): ExerciseStats[] {
   }).sort((a, b) => a.ex.name.localeCompare(b.ex.name, 'pl'))
 }
 
-// Poniedziałek 00:00 tygodnia, w którym jest `ms`.
-export function weekStart(ms: number) {
-  const d = new Date(ms)
-  d.setHours(0, 0, 0, 0)
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
-  return d.getTime()
-}
-export const addWeeks = (ms: number, n: number) => { const d = new Date(ms); d.setDate(d.getDate() + n * 7); return d.getTime() }
 
 // Serie na partię w tygodniu: mięsień główny liczy się jako 1, pomocniczy jako 0,5.
 export function weeklyVolume(ds: DataSet, from: number): { muscle: Muscle; sets: number }[] {

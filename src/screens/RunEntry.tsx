@@ -3,13 +3,12 @@ import { ChevronLeft, Minus, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { base, db } from '../db'
 import { digitsToSeconds, fmtDigits, fmtKm, fmtPace, secondsToDigits } from '../lib/format'
+import { startOfDay, toInput } from '../lib/dates'
 import type { Nav } from '../lib/nav'
 import { useConfirm } from '../lib/useConfirm'
 import { t } from '../texts'
 
 const DAY = 864e5
-const startOfDay = (ms: number) => new Date(ms).setHours(0, 0, 0, 0)
-const toInput = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
 export default function RunEntry({ id, planDayId, nav }: { id?: string; planDayId?: string; nav: Nav }) {
   const confirm = useConfirm()
