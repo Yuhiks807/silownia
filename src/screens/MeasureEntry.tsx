@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import NumberField from '../components/NumberField'
 import { base, db, type BodyField } from '../db'
 import { fmtKg, parseDec } from '../lib/format'
+import { startOfDay, toInput } from '../lib/dates'
 import type { Nav } from '../lib/nav'
 import { latest } from '../lib/stats'
 import { useConfirm } from '../lib/useConfirm'
@@ -11,8 +12,6 @@ import { t } from '../texts'
 
 const DAY = 864e5
 const CIRC: Exclude<BodyField, 'weightKg'>[] = ['waistCm', 'chestCm', 'hipsCm', 'armCm', 'thighCm']
-const startOfDay = (ms: number) => new Date(ms).setHours(0, 0, 0, 0)
-const toInput = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
 export default function MeasureEntry({ id, nav }: { id?: string; nav: Nav }) {
   const confirm = useConfirm()

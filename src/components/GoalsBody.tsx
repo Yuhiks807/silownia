@@ -1,13 +1,12 @@
 import { Check, ChevronRight, Plus } from 'lucide-react'
-import { fmtKg, fmtKm } from '../lib/format'
+import { fmtDate } from '../lib/dates'
+import { fmtKg, fmtKm, r05 } from '../lib/format'
 import type { Nav } from '../lib/nav'
 import { e1rm } from '../lib/records'
 import { goalState, latest, type DataSet } from '../lib/stats'
 import type { Goal } from '../db'
 import { t } from '../texts'
 
-const r05 = (x: number) => Math.round(x * 2) / 2
-const fmtDate = (ms: number) => new Date(ms).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })
 
 function title(g: Goal, ds: DataSet) {
   if (g.kind === 'lift') return { name: ds.exercises.get(g.exerciseId ?? '')?.name ?? '?', value: `${fmtKg(g.target)} × ${g.reps ?? 1}`, unit: '' }

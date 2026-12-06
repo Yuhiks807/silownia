@@ -15,8 +15,8 @@ export const fmtClock = (ms: number) => {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`
 }
 
-export const daysBetween = (a: number, b: number) =>
-  Math.floor((new Date(b).setHours(0, 0, 0, 0) - new Date(a).setHours(0, 0, 0, 0)) / 864e5)
+// Zaokrąglenie do 0,5 kg (wyświetlanie szacowanego 1RM).
+export const r05 = (x: number) => Math.round(x * 2) / 2
 
 export const fmtDuration = (ms: number) => {
   const min = Math.max(0, Math.round(ms / 60000))

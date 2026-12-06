@@ -1,13 +1,14 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { muscleLabel } from '../exercises'
-import { addWeeks, weeklyVolume, weekStart, type DataSet } from '../lib/stats'
+import { weeklyVolume, type DataSet } from '../lib/stats'
+import { addWeeks, fmtDate, weekStart } from '../lib/dates'
 import { t } from '../texts'
 
 const fmtSets = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ','))
 const range = (from: number) => {
   const to = addWeeks(from, 1) - 1
-  const f = (ms: number) => new Date(ms).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })
+  const f = fmtDate
   return `${f(from)} – ${f(to)}`
 }
 

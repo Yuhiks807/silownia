@@ -3,6 +3,7 @@ import { ChevronLeft } from 'lucide-react'
 import { useState } from 'react'
 import ProgressChart from '../components/ProgressChart'
 import { db, type BodyField } from '../db'
+import { fmtDateYear as fmtDate } from '../lib/dates'
 import { fmtKg } from '../lib/format'
 import type { Nav } from '../lib/nav'
 import { loadMine, loadPartner, series } from '../lib/stats'
@@ -11,7 +12,6 @@ import { t } from '../texts'
 
 const FIELDS: BodyField[] = ['weightKg', 'waistCm', 'chestCm', 'hipsCm', 'armCm', 'thighCm']
 const r1 = (x: number) => Math.round(x * 10) / 10
-const fmtDate = (ms: number) => new Date(ms).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: '2-digit' })
 
 // Pomiary ciała: wykres wybranej wielkości i lista pomiarów. Dla partnera tylko podgląd.
 export default function Body({ partner, nav }: { partner?: boolean; nav: Nav }) {

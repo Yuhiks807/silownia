@@ -6,15 +6,14 @@ import TabBar from '../components/TabBar'
 import WeekVolume from '../components/WeekVolume'
 import { db } from '../db'
 import { muscleLabel } from '../exercises'
-import { fmtKg, fmtKm, fmtPace, fmtRunTime } from '../lib/format'
+import { fmtDate } from '../lib/dates'
+import { fmtKg, fmtKm, fmtPace, fmtRunTime, r05 } from '../lib/format'
 import type { Nav } from '../lib/nav'
 import { e1rm } from '../lib/records'
 import { exerciseStats, fmtPct, growth, loadMine, loadPartner } from '../lib/stats'
 import { getPair, usePairVersion } from '../sync'
 import { t } from '../texts'
 
-const fmtDate = (ms: number) => new Date(ms).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })
-const r05 = (x: number) => Math.round(x * 2) / 2
 const WHO_KEY = 'silownia.progressWho'
 
 export default function Records({ nav }: { nav: Nav }) {
